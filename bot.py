@@ -18,7 +18,7 @@ def cevapla(message):
         cevap = model.generate_content(message.text).text
         bot.reply_to(message, cevap)
     except Exception as e:
-        bot.reply_to(message, "Bir hata oldu, tekrar dener misin?")
+        bot.reply_to(message, f"Bir hata oldu: {e}" )
 def run_bot():
     bot.infinity_polling()
 threading.Thread(target=run_bot).start()

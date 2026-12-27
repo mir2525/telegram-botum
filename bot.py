@@ -1,0 +1,33 @@
+from flask import Flask
+import threading
+import telebot
+import google.generativeai as genai
+import os
+
+BOT_TOKEN = os.environ.get("BOT_TOKEN")
+GEMINI_KEY = os.environ.get("GEMINI_KEY")
+
+genai.configure(api_key=GEMINI_KEY)
+model = genai.GenerativeModel("gemini-1.5-flash")
+bot = telebot.TeleBot(BOT_TOKEN)
+
+app = Flask(name)
+@app.route('/')
+def home():
+return "Bot aktif!"
+
+@bot.message_handler(func=lambda m: True)
+def cevapla(message):
+try:
+cevap = model.generate_content(message.text).text
+bot.reply_to(message, cevap)
+except Exception as e:
+bot.reply_to(message, "Bir hata oldu, tekrar dener misin?")
+
+def run_bot():
+bot.infinity_polling()
+
+threading.Thread(target=run_bot).start()
+
+if name == "main":
+app.run(host="0.0.0.0", port=10000)

@@ -4,14 +4,13 @@ import telebot
 import threading
 from flask import Flask
 from google import genai
+from google.genai import types
 
 # --- AYARLAR ---
 TOKEN = os.environ.get("TELEGRAM_TOKEN")
 GEMINI_KEY = os.environ.get("GEMINI_API_KEY")
 
 bot = telebot.TeleBot(TOKEN)
-
-# Yeni SDK
 client = genai.Client(api_key=GEMINI_KEY)
 
 MODELS = ["gemini-3.8-flash", "gemini-3.8-flash-lite"]
@@ -22,7 +21,10 @@ def ask_gemini(text):
         try:
             resp = client.models.generate_content(
                 model=m,
-                contents=text
+                contents=text,
+                config=types.GenerateContentConfig(
+                    thinking_config=types.ThinkingConfig(thinking_level="low")
+                )
             )
             return resp.text
         except Exception as e:

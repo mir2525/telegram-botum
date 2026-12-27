@@ -3,24 +3,27 @@ import time
 import telebot
 import threading
 from flask import Flask
-import google.generativeai as genai
+from google import genai
 
 # --- AYARLAR ---
 TOKEN = os.environ.get("TELEGRAM_TOKEN")
 GEMINI_KEY = os.environ.get("GEMINI_API_KEY")
 
 bot = telebot.TeleBot(TOKEN)
-genai.configure(api_key=GEMINI_KEY)
 
-# Google artık 3.8 öncesi modelleri desteklemiyor, o yüzden sadece 3.8 kullanıyoruz
-MODELS = ["gemini-3.8-flash", "gemini-3.8-flash-lite", "gemini-3-pro"]
+# Yeni SDK
+client = genai.Client(api_key=GEMINI_KEY)
+
+MODELS = ["gemini-3.8-flash", "gemini-3.8-flash-lite"]
 
 def ask_gemini(text):
     last_error = None
     for m in MODELS:
         try:
-            model = genai.GenerativeModel(m)
-            resp = model.generate_content(text)
+            resp = client.models.generate_content(
+                model=m,
+                contents=text
+            )
             return resp.text
         except Exception as e:
             print(f"{m} olmadı: {e}")
@@ -34,24 +37,19 @@ app = Flask(__name__)
 def home():
     return "Bot aktif!"
 
-# --- MESAJ GELİNCE ---
 @bot.message_handler(func=lambda message: True)
 def handle_message(message):
     try:
         bot.send_chat_action(message.chat.id, 'typing')
-
         user_text = message.text
         if not user_text:
             return
-
         reply = ask_gemini(user_text)
-
         if len(reply) > 4000:
             for i in range(0, len(reply), 4000):
                 bot.reply_to(message, reply[i:i+4000])
         else:
             bot.reply_to(message, reply)
-
     except Exception as e:
         print(f"HATA: {e}")
         try:
@@ -59,10 +57,19 @@ def handle_message(message):
         except:
             pass
 
-# --- BOTU ÇALIŞTIR ---
 def run_bot():
     while True:
         try:
             bot.infinity_polling(skip_pending=True, timeout=10, long_polling_timeout=5)
         except Exception as e:
-            print
+            print(f"Polling hatası: {e}")
+            time.sleep(5)
+            continue
+
+def run_flask():
+    port = int(os.environ.get("PORT", 10000))
+    app.run(host="0.0.0.0", port=port)
+
+if __name__ == "__main__":
+    threading.Thread(target=run_flask, daemon=True).start()
+    run_bot()
